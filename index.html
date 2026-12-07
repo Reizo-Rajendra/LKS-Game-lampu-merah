@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>crossroad chaos</title>
+    <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+   <main class="card">
+     <h1>🚦 Crossroad Chaos 🚦</h1>
+
+     <section class="dashboard">
+        <div class="score-box">scoore: <span id="score">0</span>span></div> 
+        <div class="lanes-status"
+        <div class="lane-row"
+        <span>utara</span>
+        <div class="bar-bg"><div id="bar-north" class="bar-fill north">0/10</div></div>
+     </div>
+      <div class="lane-row"
+        <span>selatan</span>
+        <div class="bar-bg"><div id="bar-south" class="bar-fill south">0/10</div></div>
+     </div>
+      <div class="lane-row"
+        <span>timur</span>
+        <div class="bar-bg"><div id="bar-east" class="bar-fill east">0/10</div></div>
+     </div>
+      <div class="lane-row"
+        <span>barat</span>
+        <div class="bar-bg"><div id="bar-west" class="bar-fill west">0/10</div></div>
+     </div>
+    </div>
+   </section>
+
+   <div class="controls">
+    <button id="btn-start">start"</button>
+     <button id="btn-pause" disable>pause</button>
+      <button id="btn-reset">reset</button>
+      </div>
+
+      <divid="game-board">
+        <div class="road-vertical"></div>
+        <div class="road-horizontal"></div>
+        <div class="intersection"></div>
+
+        <div class="trafic-light vertical" id="light-south" data-dir="south">
+            <span class="bulb red active"></span>
+            <span class="bulb yellow active"></span>
+            <span class="bulb green active"></span>
+        </div>
+        <div class="trafic-light horizontal" id="light-south" data-dir="north">
+            <span class="bulb red active"></span>
+            <span class="bulb yellow active"></span>
+            <span class="bulb green active"></span>
+        </div>
+        <div class="trafic-light horizontal" id="light-south" data-dir="west">
+            <span class="bulb red active"></span>
+            <span class="bulb yellow active"></span>
+            <span class="bulb green active"></span>
+        </div>
+    </div>
+
+    <section class="how-to">
+         <strong>📖 Cara Bermain:</strong>
+         <ul>
+            <li>klik lampu lalu lintas untuk mengganti warna (merah ↔ hijau)</li>
+            <li>lampu akan melewati fase kuning selama 2 detik</li>
+            <li>atur lampu agar mobil tidak bertabrakan di persimpangan</li>
+            <li>jangan biarkan jalur penuh (10 mobil) terlalu lama</li>
+         </ul>
+    </section>
+</main>
+
+<div id="game-over-modal> class="modal hidden"
+    <div class="modal-box"
+    <h2>Game over!</h2>
+    <p id="game-over-reason"></p>
+    <p>final scpre: <strong id="final-score">0</strong></p>
+    <button id="btn-retry">try again</button>
+</div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
