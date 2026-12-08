@@ -1,0 +1,279 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: system-ui, sans-serif;
+}
+
+body {
+  min-height: 100vh;
+  background: #5b6cb3;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+}
+
+.card {
+  background: #fff;
+  padding: 20px;
+  border-radius: 12px;
+  width: 740px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+}
+
+h1 {
+  text-align: center;
+  margin-bottom: 16px;
+  font-size: 24px;
+}
+
+/* Dashboard */
+.dashboard {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.score-box {
+  background: #2294d6;
+  color: #fff;
+  font-weight: 700;
+  font-size: 20px;
+  padding: 14px 20px;
+  border-radius: 8px;
+  min-width: 130px;
+  text-align: center;
+}
+
+.lanes-status {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lane-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.lane-row span {
+  width: 55px;
+  font-weight: 600;
+}
+
+.bar-bg {
+  flex: 1;
+  background: #eee;
+  border-radius: 999px;
+  height: 18px;
+  overflow: hidden;
+  position: relative;
+}
+
+.bar-fill {
+  height: 100%;
+  width: 0%;
+  color: #111;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+  line-height: 18px;
+  white-space: nowrap;
+  padding-left: 6px;
+  transition: width 0.2s;
+}
+
+.bar-fill.north { background: #3498db; }
+.bar-fill.south { background: #e74c3c; }
+.bar-fill.east  { background: #2ecc71; }
+.bar-fill.west  { background: #f39c12; }
+
+/* Tombol Kontrol */
+.controls {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.controls button,
+#btn-retry {
+  padding: 8px 18px;
+  border: none;
+  border-radius: 6px;
+  font-weight: 700;
+  color: #fff;
+  cursor: pointer;
+}
+
+#btn-start { background: #2ecc71; }
+#btn-pause { background: #f39c12; }
+#btn-reset { background: #e74c3c; }
+#btn-retry { background: #2294d6; margin-top: 14px; }
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Arena Game 700x700px */
+#game-board {
+  position: relative;
+  width: 700px;
+  height: 700px;
+  background: #14364d;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.road-vertical {
+  position: absolute;
+  left: 270px;
+  top: 0;
+  width: 160px;
+  height: 700px;
+  background: #7f8c8d;
+}
+
+.road-horizontal {
+  position: absolute;
+  left: 0;
+  top: 270px;
+  width: 700px;
+  height: 160px;
+  background: #7f8c8d;
+}
+
+.intersection {
+  position: absolute;
+  left: 270px;
+  top: 270px;
+  width: 160px;
+  height: 160px;
+  background: #95a5a6;
+}
+
+/* Garis Tengah Jalan */
+.divider-top,
+.divider-bottom {
+  position: absolute;
+  left: 349px;
+  width: 2px;
+  height: 270px;
+  border-left: 2px dashed rgba(255, 255, 255, 0.45);
+}
+.divider-top { top: 0; }
+.divider-bottom { top: 430px; }
+
+.divider-left,
+.divider-right {
+  position: absolute;
+  top: 349px;
+  height: 2px;
+  width: 270px;
+  border-top: 2px dashed rgba(255, 255, 255, 0.45);
+}
+.divider-left { left: 0; }
+.divider-right { left: 430px; }
+
+/* Garis Berhenti */
+.stop-line {
+  position: absolute;
+  background: rgba(255, 255, 255, 0.8);
+}
+.stop-south { left: 350px; top: 267px; width: 80px; height: 3px; }
+.stop-north { left: 270px; top: 430px; width: 80px; height: 3px; }
+.stop-east  { left: 267px; top: 270px; width: 3px; height: 80px; }
+.stop-west  { left: 430px; top: 350px; width: 3px; height: 80px; }
+
+/* Mobil */
+.car {
+  position: absolute;
+  pointer-events: none;
+  z-index: 5;
+}
+
+/* Lampu Lalu Lintas */
+.traffic-light {
+  position: absolute;
+  background: #102536;
+  padding: 5px;
+  border-radius: 8px;
+  display: flex;
+  gap: 5px;
+  cursor: pointer;
+  z-index: 10;
+  border: 2px solid #24455e;
+}
+
+.traffic-light.vertical { flex-direction: column; }
+.traffic-light.horizontal { flex-direction: row; }
+
+#light-south { left: 295px; top: 185px; }
+#light-north { left: 375px; top: 440px; }
+#light-east  { left: 185px; top: 380px; }
+#light-west  { left: 440px; top: 295px; }
+
+.bulb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #2c3e50;
+}
+
+.bulb.red.active    { background: #e74c3c; box-shadow: 0 0 8px #e74c3c; }
+.bulb.yellow.active { background: #f1c40f; box-shadow: 0 0 8px #f1c40f; }
+.bulb.green.active  { background: #2ecc71; box-shadow: 0 0 8px #2ecc71; }
+
+/* Cara Bermain */
+.how-to {
+  margin-top: 14px;
+  background: #f4f7fb;
+  padding: 12px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.how-to ul {
+  margin-left: 18px;
+  margin-top: 6px;
+  line-height: 1.6;
+}
+
+/* Popup Game Over */
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  display: grid;
+  place-items: center;
+  z-index: 50;
+}
+
+.modal.hidden {
+  display: none;
+}
+
+.modal-box {
+  background: #fff;
+  padding: 24px 32px;
+  border-radius: 10px;
+  text-align: center;
+  min-width: 280px;
+}
+
+.modal-box h2 {
+  color: #e74c3c;
+  margin-bottom: 8px;
+}
+
+#game-over-reason {
+  color: #555;
+  margin-bottom: 8px;
+  font-size: 14px;
+}
