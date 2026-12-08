@@ -1,413 +1,352 @@
-const board = document.getElementById('game-board');
-const scoreEl = document.getElementById('score');
-const btnStart = document.getElementById('btn-start');
-const btnPause = document.getElementById('btn-pause');
-const btnReset = document.getElementById('btn-reset');
-const modal = document.getElementById('game-over-modal');
-const reasonEl = document.getElementById('game-over-reason');
-const finalScoreEl = document.getElementById('final-score');
-const btnRetry = document.getElementById('btn-retry');
+const board = document.getElementById('game-board')
+const scoreEl = document.getElementById('score')
+const btnStart = document.getElementById('btn-start')
+const btnPause = document.getElementById('btn-pause')
+const btnReset = document.getElementById('btn-reset')
+const modal = document.getElementById('game-over-modal')
+const reasonEl = document.getElementById('game-over-reason')
+const finalScoreEl = document.getElementById('final-score')
+const btnRetry = document.getElementById('btn-retry')
 
-const BOARD_SIZE = 700;
-const INTERSECTION_MIN = 270;
-const INTERSECTION_MAX = 430;
-const CAR_SPEED = 140;      // pixel per detik (kecepatan konstan)
-const SAFE_GAP = 14;        // jarak aman antar mobil agar tidak menumpuk
-const STOP_GAP = 6;         // jarak berhenti sebelum garis stop
-const MAX_QUEUE = 10;       // batas antrean per jalur
-const YELLOW_DURATION = 2;  // durasi lampu kuning wajib 2 detik
+const speed = 140
+const safeGap = 14
+const stopGap = 6
 
-const LANES = {
-  south: { x: 370, y: -60, dx: 0,  dy: 1,  w: 40, h: 60 }, // atas -> bawah
-  north: { x: 290, y: 700, dx: 0,  dy: -1, w: 40, h: 60 }, // bawah -> atas
-  east:  { x: -60, y: 290, dx: 1,  dy: 0,  w: 60, h: 40 }, // kiri -> kanan
-  west:  { x: 700, y: 370, dx: -1, dy: 0,  w: 60, h: 40 }, // kanan -> kiri
-};
+const lanes = {
+  south: { x: 370, y: -60, dx: 0, dy: 1, w: 40, h: 60 },
+  north: { x: 290, y: 700, dx: 0, dy: -1, w: 40, h: 60 },
+  east: { x: -60, y: 290, dx: 1, dy: 0, w: 60, h: 40 },
+  west: { x: 700, y: 370, dx: -1, dy: 0, w: 60, h: 40 }
+}
 
-const barElements = {
+const bars = {
   north: document.getElementById('bar-north'),
   south: document.getElementById('bar-south'),
   east: document.getElementById('bar-east'),
-  west: document.getElementById('bar-west'),
-};
+  west: document.getElementById('bar-west')
+}
 
 class TrafficLight {
-  constructor(direction, el) {
-    this.direction = direction;
-    this.el = el;
-    this.state = 'red'; // 'red' | 'yellow' | 'green'
-    this.yellowTimer = 0;
+  constructor(dir, el) {
+    this.dir = dir
+    this.el = el
+    this.state = 'red'
+    this.yellowTimer = 0
+    this.redBulb = el.querySelector('.red')
+    this.yellowBulb = el.querySelector('.yellow')
+    this.greenBulb = el.querySelector('.green')
 
-    this.bulbs = {
-      red: el.querySelector('.bulb.red'),
-      yellow: el.querySelector('.bulb.yellow'),
-      green: el.querySelector('.bulb.green'),
-    };
-
-    this.el.addEventListener('click', () => {
-      if (!isRunning || isPaused) return;
-      this.toggle();
-    });
-
-    this.render();
-  }
-
-  toggle() {
-    if (this.state === 'red') {
-      this.state = 'green';
-      this.render();
-    } else if (this.state === 'green') {
-      // Wajib melewati fase Kuning 2 detik dari Hijau -> Merah
-      this.state = 'yellow';
-      this.yellowTimer = YELLOW_DURATION;
-      this.render();
-    }
+    el.addEventListener('click', () => {
+      if (!running || paused) return
+      if (this.state == 'red') {
+        this.state = 'green'
+        this.updateView()
+      } else if (this.state == 'green') {
+        this.state = 'yellow'
+        this.yellowTimer = 2
+        this.updateView()
+      }
+    })
   }
 
   update(dt) {
-    if (this.state === 'yellow') {
-      this.yellowTimer -= dt;
+    if (this.state == 'yellow') {
+      this.yellowTimer -= dt
       if (this.yellowTimer <= 0) {
-        this.state = 'red';
-        this.yellowTimer = 0;
-        this.render();
+        this.state = 'red'
+        this.yellowTimer = 0
+        this.updateView()
       }
     }
   }
 
   reset() {
-    this.state = 'red';
-    this.yellowTimer = 0;
-    this.render();
+    this.state = 'red'
+    this.yellowTimer = 0
+    this.updateView()
   }
 
-  render() {
-    Object.entries(this.bulbs).forEach(([color, bulb]) => {
-      bulb.classList.toggle('active', color === this.state);
-    });
+  updateView() {
+    this.redBulb.classList.toggle('active', this.state == 'red')
+    this.yellowBulb.classList.toggle('active', this.state == 'yellow')
+    this.greenBulb.classList.toggle('active', this.state == 'green')
   }
 }
 
 class Car {
-  constructor(direction, spawnOffsetPos = null) {
-    const cfg = LANES[direction];
-    this.direction = direction;
-    this.x = cfg.x;
-    this.y = cfg.y;
-    this.dx = cfg.dx;
-    this.dy = cfg.dy;
-    this.width = cfg.w;
-    this.height = cfg.h;
+  constructor(dir, startPos) {
+    let data = lanes[dir]
+    this.dir = dir
+    this.x = data.x
+    this.y = data.y
+    this.dx = data.dx
+    this.dy = data.dy
+    this.w = data.w
+    this.h = data.h
 
-    if (spawnOffsetPos !== null) {
-      if (this.dy !== 0) this.y = spawnOffsetPos;
-      if (this.dx !== 0) this.x = spawnOffsetPos;
+    if (startPos !== null) {
+      if (this.dy != 0) this.y = startPos
+      if (this.dx != 0) this.x = startPos
     }
 
-    this.el = document.createElement('img');
-    this.el.src = `./assets/car-${direction}.svg`;
-    this.el.className = 'car';
-    this.el.style.width = `${this.width}px`;
-    this.el.style.height = `${this.height}px`;
-    board.appendChild(this.el);
-    this.render();
+    this.el = document.createElement('img')
+    this.el.src = './assets/car-' + dir + '.svg'
+    this.el.className = 'car'
+    this.el.style.width = this.w + 'px'
+    this.el.style.height = this.h + 'px'
+    board.appendChild(this.el)
+    this.draw()
   }
 
-  hasPassedStopLine() {
-    switch (this.direction) {
-      case 'south': return this.y + this.height > INTERSECTION_MIN;
-      case 'north': return this.y < INTERSECTION_MAX;
-      case 'east':  return this.x + this.width > INTERSECTION_MIN;
-      case 'west':  return this.x < INTERSECTION_MAX;
-    }
+  passedStopLine() {
+    if (this.dir == 'south') return this.y + this.h > 270
+    if (this.dir == 'north') return this.y < 430
+    if (this.dir == 'east') return this.x + this.w > 270
+    return this.x < 430
   }
 
-  isInIntersection() {
-    return (
-      this.x + this.width > INTERSECTION_MIN &&
-      this.x < INTERSECTION_MAX &&
-      this.y + this.height > INTERSECTION_MIN &&
-      this.y < INTERSECTION_MAX
-    );
+  inIntersection() {
+    return this.x + this.w > 270 && this.x < 430 && this.y + this.h > 270 && this.y < 430
   }
 
-  // Posisi tepi depan mobil di sumbu geraknya
-  getFrontEdge() {
-    if (this.direction === 'south') return this.y + this.height;
-    if (this.direction === 'north') return this.y;
-    if (this.direction === 'east')  return this.x + this.width;
-    return this.x; // west
-  }
+  move(dt, sameLaneCars, lightState) {
+    let step = speed * dt
+    let frontCar = null
+    let minDist = 9999
 
-  // Hitung batas posisi maksimal agar tidak nabrak mobil depan atau lampu merah
-  update(dt, carsInLane, lightState) {
-    const step = CAR_SPEED * dt;
+    for (let other of sameLaneCars) {
+      if (other == this) continue
+      let d = 9999
+      if (this.dir == 'south' && other.y > this.y) d = other.y - (this.y + this.h)
+      if (this.dir == 'north' && other.y < this.y) d = this.y - (other.y + other.h)
+      if (this.dir == 'east' && other.x > this.x) d = other.x - (this.x + this.w)
+      if (this.dir == 'west' && other.x < this.x) d = this.x - (other.x + other.w)
 
-    // 1. Cek mobil terdekat di depan pada jalur yang sama (Smart Queueing)
-    let frontCar = null;
-    let closestDist = Infinity;
-
-    for (const other of carsInLane) {
-      if (other === this) continue;
-      let dist = Infinity;
-      if (this.direction === 'south' && other.y > this.y) {
-        dist = other.y - (this.y + this.height);
-      } else if (this.direction === 'north' && other.y < this.y) {
-        dist = this.y - (other.y + other.height);
-      } else if (this.direction === 'east' && other.x > this.x) {
-        dist = other.x - (this.x + this.width);
-      } else if (this.direction === 'west' && other.x < this.x) {
-        dist = this.x - (other.x + other.width);
-      }
-
-      if (dist < closestDist) {
-        closestDist = dist;
-        frontCar = other;
+      if (d < minDist) {
+        minDist = d
+        frontCar = other
       }
     }
 
-    // Jika terlalu dekat dengan mobil di depan, berhenti instan
-    if (frontCar && closestDist <= SAFE_GAP) {
-      return;
-    }
+    if (frontCar && minDist <= safeGap) return
 
-    // 2. Cek aturan lampu lalu lintas (hanya jika belum melewati stop line)
-    const shouldStopAtLight = !this.hasPassedStopLine() && lightState !== 'green';
+    let nx = this.x + this.dx * step
+    let ny = this.y + this.dy * step
 
-    let nextX = this.x + this.dx * step;
-    let nextY = this.y + this.dy * step;
-
-    // Batasi gerak agar tidak menembus jarak aman mobil di depan
     if (frontCar) {
-      if (this.direction === 'south') {
-        nextY = Math.min(nextY, frontCar.y - this.height - SAFE_GAP);
-      } else if (this.direction === 'north') {
-        nextY = Math.max(nextY, frontCar.y + frontCar.height + SAFE_GAP);
-      } else if (this.direction === 'east') {
-        nextX = Math.min(nextX, frontCar.x - this.width - SAFE_GAP);
-      } else if (this.direction === 'west') {
-        nextX = Math.max(nextX, frontCar.x + frontCar.width + SAFE_GAP);
-      }
+      if (this.dir == 'south') ny = Math.min(ny, frontCar.y - this.h - safeGap)
+      if (this.dir == 'north') ny = Math.max(ny, frontCar.y + frontCar.h + safeGap)
+      if (this.dir == 'east') nx = Math.min(nx, frontCar.x - this.w - safeGap)
+      if (this.dir == 'west') nx = Math.max(nx, frontCar.x + frontCar.w + safeGap)
     }
 
-    // Batasi gerak agar berhenti sebelum garis stop jika lampu Merah/Kuning
-    if (shouldStopAtLight) {
-      if (this.direction === 'south') {
-        nextY = Math.min(nextY, INTERSECTION_MIN - this.height - STOP_GAP);
-      } else if (this.direction === 'north') {
-        nextY = Math.max(nextY, INTERSECTION_MAX + STOP_GAP);
-      } else if (this.direction === 'east') {
-        nextX = Math.min(nextX, INTERSECTION_MIN - this.width - STOP_GAP);
-      } else if (this.direction === 'west') {
-        nextX = Math.max(nextX, INTERSECTION_MAX + STOP_GAP);
-      }
+    if (!this.passedStopLine() && lightState != 'green') {
+      if (this.dir == 'south') ny = Math.min(ny, 270 - this.h - stopGap)
+      if (this.dir == 'north') ny = Math.max(ny, 430 + stopGap)
+      if (this.dir == 'east') nx = Math.min(nx, 270 - this.w - stopGap)
+      if (this.dir == 'west') nx = Math.max(nx, 430 + stopGap)
     }
 
-    this.x = nextX;
-    this.y = nextY;
+    this.x = nx
+    this.y = ny
   }
 
-  render() {
-    this.el.style.left = `${this.x}px`;
-    this.el.style.top = `${this.y}px`;
+  draw() {
+    this.el.style.left = this.x + 'px'
+    this.el.style.top = this.y + 'px'
   }
 
-  isOutOfBounds() {
-    return (
-      (this.direction === 'east'  && this.x > BOARD_SIZE + 10) ||
-      (this.direction === 'west'  && this.x + this.width < -10) ||
-      (this.direction === 'south' && this.y > BOARD_SIZE + 10) ||
-      (this.direction === 'north' && this.y + this.height < -10)
-    );
+  outOfScreen() {
+    if (this.dir == 'east') return this.x > 710
+    if (this.dir == 'west') return this.x + this.w < -10
+    if (this.dir == 'south') return this.y > 710
+    return this.y + this.h < -10
   }
 
-  destroy() {
-    this.el.remove(); // Hapus DOM segera untuk mencegah memory leak
+  remove() {
+    this.el.remove()
   }
 }
 
 const lights = {
   south: new TrafficLight('south', document.getElementById('light-south')),
   north: new TrafficLight('north', document.getElementById('light-north')),
-  east:  new TrafficLight('east', document.getElementById('light-east')),
-  west:  new TrafficLight('west', document.getElementById('light-west')),
-};
+  east: new TrafficLight('east', document.getElementById('light-east')),
+  west: new TrafficLight('west', document.getElementById('light-west'))
+}
 
-let cars = [];
-let score = 0;
-let isRunning = false;
-let isPaused = false;
-let lastTime = 0;
-let spawnTimer = 0;
-let animId = null;
+let cars = []
+let score = 0
+let running = false
+let paused = false
+let lastTime = 0
+let spawnTimer = 0
+let frameId = null
 
-function isColliding(a, b) {
-  const pad = 4; // sedikit margin agar tabrakan pas dengan bodi SVG
+function hit(a, b) {
+  let pad = 4
   return (
-    a.x + pad < b.x + b.width - pad &&
-    a.x + a.width - pad > b.x + pad &&
-    a.y + pad < b.y + b.height - pad &&
-    a.y + a.height - pad > b.y + pad
-  );
+    a.x + pad < b.x + b.w - pad &&
+    a.x + a.w - pad > b.x + pad &&
+    a.y + pad < b.y + b.h - pad &&
+    a.y + a.h - pad > b.y + pad
+  )
 }
 
 function spawnCar() {
-  const dirs = ['north', 'south', 'east', 'west'];
-  const dir = dirs[Math.floor(Math.random() * dirs.length)];
-  const cfg = LANES[dir];
-  const laneCars = cars.filter((c) => c.direction === dir);
+  let dirs = ['north', 'south', 'east', 'west']
+  let dir = dirs[Math.floor(Math.random() * dirs.length)]
+  let cfg = lanes[dir]
+  let laneCars = cars.filter(c => c.dir == dir)
+  let offset = null
 
-  // Pastikan mobil baru tidak muncul bertumpuk dengan mobil terakhir di jalur
-  let spawnOffset = null;
   if (laneCars.length > 0) {
-    if (dir === 'south') {
-      const minY = Math.min(...laneCars.map((c) => c.y));
-      spawnOffset = Math.min(cfg.y, minY - cfg.h - SAFE_GAP);
-    } else if (dir === 'north') {
-      const maxY = Math.max(...laneCars.map((c) => c.y));
-      spawnOffset = Math.max(cfg.y, maxY + cfg.h + SAFE_GAP);
-    } else if (dir === 'east') {
-      const minX = Math.min(...laneCars.map((c) => c.x));
-      spawnOffset = Math.min(cfg.x, minX - cfg.w - SAFE_GAP);
-    } else if (dir === 'west') {
-      const maxX = Math.max(...laneCars.map((c) => c.x));
-      spawnOffset = Math.max(cfg.x, maxX + cfg.w + SAFE_GAP);
+    if (dir == 'south') {
+      let minY = Math.min(...laneCars.map(c => c.y))
+      offset = Math.min(cfg.y, minY - cfg.h - safeGap)
+    } else if (dir == 'north') {
+      let maxY = Math.max(...laneCars.map(c => c.y))
+      offset = Math.max(cfg.y, maxY + cfg.h + safeGap)
+    } else if (dir == 'east') {
+      let minX = Math.min(...laneCars.map(c => c.x))
+      offset = Math.min(cfg.x, minX - cfg.w - safeGap)
+    } else if (dir == 'west') {
+      let maxX = Math.max(...laneCars.map(c => c.x))
+      offset = Math.max(cfg.x, maxX + cfg.w + safeGap)
     }
   }
 
-  cars.push(new Car(dir, spawnOffset));
+  cars.push(new Car(dir, offset))
 }
 
-function updateLaneBars() {
-  const counts = { north: 0, south: 0, east: 0, west: 0 };
-
-  for (const car of cars) {
-    if (!car.hasPassedStopLine()) {
-      counts[car.direction]++;
-    }
+function updateBars() {
+  let counts = { north: 0, south: 0, east: 0, west: 0 }
+  for (let c of cars) {
+    if (!c.passedStopLine()) counts[c.dir]++
   }
 
-  for (const dir of Object.keys(counts)) {
-    const count = counts[dir];
-    const bar = barElements[dir];
-    bar.textContent = `${count}/${MAX_QUEUE}`;
-    bar.style.width = `${Math.min(count / MAX_QUEUE, 1) * 100}%`;
-
-    if (count >= MAX_QUEUE) {
-      triggerGameOver(`Antrean jalur ${dir.toUpperCase()} penuh (10 mobil)!`);
-      return false;
+  for (let dir in counts) {
+    let total = counts[dir]
+    bars[dir].textContent = total + '/10'
+    bars[dir].style.width = Math.min(total / 10, 1) * 100 + '%'
+    if (total >= 10) {
+      gameOver('Antrean jalur ' + dir.toUpperCase() + ' penuh (10 mobil)!')
+      return false
     }
   }
-  return true;
+  return true
 }
 
-function checkCollisions() {
-  const inIntersection = cars.filter((c) => c.isInIntersection());
-  for (let i = 0; i < inIntersection.length; i++) {
-    for (let j = i + 1; j < inIntersection.length; j++) {
-      if (isColliding(inIntersection[i], inIntersection[j])) {
-        triggerGameOver('Terjadi tabrakan di persimpangan!');
-        return true;
+function checkCrash() {
+  let inside = cars.filter(c => c.inIntersection())
+  for (let i = 0; i < inside.length; i++) {
+    for (let j = i + 1; j < inside.length; j++) {
+      if (hit(inside[i], inside[j])) {
+        gameOver('Terjadi tabrakan di persimpangan!')
+        return true
       }
     }
   }
-  return false;
+  return false
 }
 
-function triggerGameOver(reason) {
-  isRunning = false;
-  cancelAnimationFrame(animId);
-  btnPause.disabled = true;
-  reasonEl.textContent = reason;
-  finalScoreEl.textContent = score;
-  modal.classList.remove('hidden');
+function gameOver(msg) {
+  running = false
+  cancelAnimationFrame(frameId)
+  btnPause.disabled = true
+  reasonEl.textContent = msg
+  finalScoreEl.textContent = score
+  modal.classList.remove('hidden')
 }
 
 function resetGame() {
-  isRunning = false;
-  isPaused = false;
-  cancelAnimationFrame(animId);
+  running = false
+  paused = false
+  cancelAnimationFrame(frameId)
 
-  cars.forEach((c) => c.destroy());
-  cars = [];
-  score = 0;
-  spawnTimer = 0;
-  scoreEl.textContent = '0';
+  for (let c of cars) c.remove()
+  cars = []
+  score = 0
+  spawnTimer = 0
+  scoreEl.textContent = 0
 
-  Object.values(lights).forEach((light) => light.reset());
-  updateLaneBars();
+  lights.south.reset()
+  lights.north.reset()
+  lights.east.reset()
+  lights.west.reset()
+  updateBars()
 
-  modal.classList.add('hidden');
-  btnStart.disabled = false;
-  btnPause.disabled = true;
-  btnPause.textContent = 'Pause';
+  modal.classList.add('hidden')
+  btnStart.disabled = false
+  btnPause.disabled = true
+  btnPause.textContent = 'Pause'
 }
 
 function startGame() {
-  if (isRunning) return;
-  isRunning = true;
-  isPaused = false;
-  btnStart.disabled = true;
-  btnPause.disabled = false;
-  btnPause.textContent = 'Pause';
-  lastTime = performance.now();
-  spawnCar();
-  animId = requestAnimationFrame(gameLoop);
+  if (running) return
+  running = true
+  paused = false
+  btnStart.disabled = true
+  btnPause.disabled = false
+  btnPause.textContent = 'Pause'
+  lastTime = performance.now()
+  spawnCar()
+  frameId = requestAnimationFrame(loop)
 }
 
-function gameLoop(timestamp) {
-  if (!isRunning) return;
+function loop(now) {
+  if (!running) return
 
-  const dt = Math.min((timestamp - lastTime) / 1000, 0.05);
-  lastTime = timestamp;
+  let dt = Math.min((now - lastTime) / 1000, 0.05)
+  lastTime = now
 
-  if (!isPaused) {
-    Object.values(lights).forEach((light) => light.update(dt));
+  if (!paused) {
+    lights.south.update(dt)
+    lights.north.update(dt)
+    lights.east.update(dt)
+    lights.west.update(dt)
 
-    spawnTimer += dt;
+    spawnTimer += dt
     if (spawnTimer >= 1.1) {
-      spawnCar();
-      spawnTimer = 0;
+      spawnCar()
+      spawnTimer = 0
     }
 
-    // Group mobil per jalur untuk pengecekan antrean
-    const byLane = { north: [], south: [], east: [], west: [] };
-    cars.forEach((c) => byLane[c.direction].push(c));
+    let laneMap = { north: [], south: [], east: [], west: [] }
+    for (let c of cars) laneMap[c.dir].push(c)
 
     for (let i = cars.length - 1; i >= 0; i--) {
-      const car = cars[i];
-      car.update(dt, byLane[car.direction], lights[car.direction].state);
-      car.render();
+      let c = cars[i]
+      c.move(dt, laneMap[c.dir], lights[c.dir].state)
+      c.draw()
 
-      if (car.isOutOfBounds()) {
-        car.destroy();
-        cars.splice(i, 1);
-        score++;
-        scoreEl.textContent = score;
+      if (c.outOfScreen()) {
+        c.remove()
+        cars.splice(i, 1)
+        score++
+        scoreEl.textContent = score
       }
     }
 
-    if (checkCollisions()) return;
-    if (!updateLaneBars()) return;
+    if (checkCrash()) return
+    if (!updateBars()) return
   }
 
-  animId = requestAnimationFrame(gameLoop);
+  frameId = requestAnimationFrame(loop)
 }
 
-btnStart.addEventListener('click', startGame);
+btnStart.addEventListener('click', startGame)
 
 btnPause.addEventListener('click', () => {
-  if (!isRunning) return;
-  isPaused = !isPaused;
-  btnPause.textContent = isPaused ? 'Resume' : 'Pause';
-  if (!isPaused) {
-    lastTime = performance.now();
-  }
-});
+  if (!running) return
+  paused = !paused
+  btnPause.textContent = paused ? 'Resume' : 'Pause'
+  if (!paused) lastTime = performance.now()
+})
 
-btnReset.addEventListener('click', resetGame);
+btnReset.addEventListener('click', resetGame)
 
 btnRetry.addEventListener('click', () => {
-  resetGame();
-  startGame();
-});
+  resetGame()
+  startGame()
+})

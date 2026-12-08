@@ -1,17 +1,16 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Crossroad Chaos</title>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main class="card">
+  <div class="card">
     <h1>🚦 Crossroad Chaos 🚦</h1>
 
-    <!-- Dashboard Skor & Status Antrean -->
-    <section class="dashboard">
+    <div class="dashboard">
       <div class="score-box">Score: <span id="score">0</span></div>
 
       <div class="lanes-status">
@@ -40,69 +39,62 @@
           </div>
         </div>
       </div>
-    </section>
+    </div>
 
-    <!-- Tombol Kontrol -->
     <div class="controls">
       <button id="btn-start">Start</button>
       <button id="btn-pause" disabled>Pause</button>
       <button id="btn-reset">Reset</button>
     </div>
 
-    <!-- Arena Game (Wajib 700x700px) -->
     <div id="game-board">
       <div class="road-vertical"></div>
       <div class="road-horizontal"></div>
       <div class="intersection"></div>
 
-      <!-- Garis Putus Tengah Jalan -->
       <div class="divider-top"></div>
       <div class="divider-bottom"></div>
       <div class="divider-left"></div>
       <div class="divider-right"></div>
 
-      <!-- Garis Berhenti (Stop Line) -->
       <div class="stop-line stop-south"></div>
       <div class="stop-line stop-north"></div>
       <div class="stop-line stop-east"></div>
       <div class="stop-line stop-west"></div>
 
-      <!-- 4 Lampu Lalu Lintas (klik untuk Merah <-> Hijau) -->
-      <div class="traffic-light vertical" id="light-south" data-dir="south" title="Lampu Selatan">
+      <div class="traffic-light vertical" id="light-south">
         <span class="bulb red active"></span>
         <span class="bulb yellow"></span>
         <span class="bulb green"></span>
       </div>
-      <div class="traffic-light vertical" id="light-north" data-dir="north" title="Lampu Utara">
+      <div class="traffic-light vertical" id="light-north">
         <span class="bulb red active"></span>
         <span class="bulb yellow"></span>
         <span class="bulb green"></span>
       </div>
-      <div class="traffic-light horizontal" id="light-east" data-dir="east" title="Lampu Timur">
+      <div class="traffic-light horizontal" id="light-east">
         <span class="bulb red active"></span>
         <span class="bulb yellow"></span>
         <span class="bulb green"></span>
       </div>
-      <div class="traffic-light horizontal" id="light-west" data-dir="west" title="Lampu Barat">
+      <div class="traffic-light horizontal" id="light-west">
         <span class="bulb red active"></span>
         <span class="bulb yellow"></span>
         <span class="bulb green"></span>
       </div>
     </div>
 
-    <!-- Petunjuk Bermain -->
-    <section class="how-to">
-      <strong>📖 Cara Bermain:</strong>
+    <div class="how-to">
+      <strong>Cara Bermain:</strong>
       <ul>
-        <li>Klik lampu lalu lintas untuk mengganti warna (Merah ↔ Hijau)</li>
-        <li>Lampu akan melewati fase Kuning selama 2 detik sebelum menjadi Merah</li>
-        <li>Atur lampu agar mobil tidak bertabrakan di persimpangan</li>
-        <li>Jangan biarkan antrean jalur mencapai 10 mobil</li>
+        <li>Klik lampu lalu lintas untuk ganti warna (Merah / Hijau)</li>
+        <li>Lampu lewat fase Kuning selama 2 detik sebelum jadi Merah</li>
+        <li>Atur lampu supaya mobil tidak tabrakan di persimpangan</li>
+        <li>Jangan biarkan antrean penuh sampai 10 mobil</li>
       </ul>
-    </section>
-  </main>
+    </div>
+  </div>
 
-  <!-- Popup Game Over -->
   <div id="game-over-modal" class="modal hidden">
     <div class="modal-box">
       <h2>Game Over!</h2>
